@@ -1,0 +1,36 @@
+name: E2E
+
+# OpenShell's conformance suite against real VM and LXC sandboxes, on the
+# self-hosted runner on a Proxmox node (see e2e/README.md). The job runs
+# driver code as root on that node, so it runs only for code already on main,
+# by hand, or for a same-repository pull request labeled `e2e`, and always
+# behind the `proxmox-e2e` environment's required reviewers.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-proxmox
+  cancel-in-progress: false
+
+jobs:
+  conformance:
+    name: Conformance (VM and LXC)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'e2e'))
+    runs-on: [self-hosted, linux, proxmox]
+    environment: proxmox-e2e
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: e2e/run.sh vm lxc

@@ -1,0 +1,29 @@
+# Build output
+/target
+/dist
+
+# Personal notes, not part of the project
+/todo.md
+
+# Local tool and environment overrides
+mise.local.toml
+.mise.local.toml
+.env
+.env.*
+.claude/settings.local.json
+
+# Editors and OS
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store
+
+# Merge and patch leftovers
+*.orig
+*.rej
+
+# Kept locally, not published: deployment examples and design records
+/examples/
+/docs/adr/

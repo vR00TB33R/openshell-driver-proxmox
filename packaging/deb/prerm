@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# Sandboxes (guests and their supervisors) are left alone: delete them
+# through OpenShell first if they should go too.
+if [ "$1" = remove ]; then
+  systemctl stop openshell-driver-proxmox.service >/dev/null 2>&1 || true
+fi

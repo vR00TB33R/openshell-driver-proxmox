@@ -1,0 +1,51 @@
+# One OpenShell supervisor per sandbox; %i is the sandbox id.
+# The driver writes the inputs below and starts/stops this unit. The
+# supervisor holds the sandbox's gateway credentials and decides all of its
+# network access; the sandbox guest itself has no network device.
+[Unit]
+Description=OpenShell supervisor for sandbox %i
+Documentation=https://github.com/vR00TB33R/openshell-driver-proxmox
+After=openshell-driver-proxmox.service
+
+[Service]
+Type=simple
+User=openshell-supervisor
+Group=openshell-supervisor
+EnvironmentFile=/var/lib/openshell-proxmox/sandboxes/%i/supervisor/env
+# Root-only files, handed to the unprivileged supervisor by systemd.
+LoadCredential=runtime-descriptor:/var/lib/openshell-proxmox/sandboxes/%i/supervisor/runtime-descriptor.json
+LoadCredential=auth-bundle:/var/lib/openshell-proxmox/sandboxes/%i/supervisor/auth.json
+ExecStart=/var/lib/openshell-proxmox/runtime/current/openshell-supervisor \
+    --backend-descriptor-file %d/runtime-descriptor \
+    --auth-bundle-file %d/auth-bundle \
+    --workdir /sandbox \
+    --main-exit-marker /var/lib/openshell-proxmox/sandboxes/%i/state/main-exited
+# A new supervisor cannot take over a running sandbox; the gateway restarts
+# the whole sandbox instead.
+Restart=no
+# Stopping the supervisor ends the workload gracefully; the guest is shut
+# down afterwards (as in OpenShell's VM driver).
+TimeoutStopSec=25s
+UMask=0077
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+# The channel directory exists only for LXC sandboxes ("-" = optional).
+ReadWritePaths=/var/lib/openshell-proxmox/sandboxes/%i/state -/var/lib/openshell-proxmox/sandboxes/%i/channel/control
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_VSOCK AF_NETLINK

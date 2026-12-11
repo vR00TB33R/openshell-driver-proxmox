@@ -1,0 +1,34 @@
+[Unit]
+Description=OpenShell compute driver for Proxmox VE
+Documentation=https://github.com/vR00TB33R/openshell-driver-proxmox
+After=pve-cluster.service pveproxy.service
+Wants=pve-cluster.service pveproxy.service
+Before=openshell-gateway-proxmox.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/openshell-driver-proxmox check-config
+ExecStart=/usr/bin/openshell-driver-proxmox serve
+Restart=on-failure
+RestartSec=5s
+
+# /run/openshell-proxmox holds the gateway socket; /var/lib/openshell-proxmox
+# holds per-sandbox state.
+RuntimeDirectory=openshell-proxmox
+RuntimeDirectoryMode=0711
+StateDirectory=openshell-proxmox
+# Traversable (not listable): guests reach their bind-mounted directories
+# below it. Everything secret inside is 0600/0700.
+StateDirectoryMode=0711
+# pct and qm inherit the driver's umask, and Proxmox expects the default:
+# with 0077, an unprivileged container cannot open its own rootfs mount
+# point. The driver sets explicit modes on every file it writes.
+UMask=0022
+
+# The driver runs Proxmox's own tools (pct, qm) as root, which write to
+# /etc/pve, storage and /run, so filesystem sandboxing such as ProtectSystem
+# would break them. Per-sandbox supervisors run in their own hardened units.
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

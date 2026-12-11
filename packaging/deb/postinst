@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  # Upgrades restart a running driver; sandboxes keep running meanwhile.
+  if systemctl is-active --quiet openshell-driver-proxmox.service; then
+    systemctl restart openshell-driver-proxmox.service || true
+  fi
+  if [ -z "$2" ]; then
+    echo "openshell-driver-proxmox: run 'openshell-driver-proxmox setup', then see"
+    echo "/usr/share/doc/openshell-driver-proxmox/docs/operations.md"
+  fi
+fi

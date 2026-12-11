@@ -1,0 +1,46 @@
+# Developer tasks. CI runs the same tasks, so `mise run ci` locally is the
+# best predictor of a green pipeline.
+
+[tools]
+"cargo:cargo-deny" = "0.20"
+"cargo:cargo-nextest" = "0.9"
+
+[tasks.fmt]
+description = "Format all Rust code"
+run = "cargo fmt --all"
+
+[tasks."fmt:check"]
+description = "Check formatting"
+run = "cargo fmt --all --check"
+
+[tasks.lint]
+description = "Clippy with warnings as errors"
+run = "cargo clippy --locked --workspace --all-targets -- -D warnings"
+
+[tasks.test]
+description = "Unit and integration tests"
+run = "cargo nextest run --locked --workspace"
+
+[tasks.deny]
+description = "License, ban and source policy"
+run = "cargo deny check licenses bans sources"
+
+[tasks.build]
+description = "Release build of the driver"
+run = "cargo build --locked --release -p openshell-driver-proxmox"
+
+[tasks.dist]
+description = "Release binaries: the driver and the static guest init"
+run = [
+  "cargo build --locked --release -p openshell-driver-proxmox",
+  "cargo build --locked --release -p openshell-proxmox-init --target x86_64-unknown-linux-musl",
+]
+
+[tasks.deb]
+description = "Debian package in dist/ (version from the driver crate)"
+depends = ["dist"]
+run = "packaging/deb/build.sh \"$(cargo pkgid -p openshell-driver-proxmox | sed 's/.*[#@]//')\" dist"
+
+[tasks.ci]
+description = "Everything CI checks"
+depends = ["fmt:check", "lint", "test", "deny"]

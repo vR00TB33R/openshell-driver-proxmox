@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+systemctl daemon-reload >/dev/null 2>&1 || true
+# State in /var/lib/openshell-proxmox and /etc/openshell-proxmox is kept, as
+# it describes sandboxes that may still exist.

@@ -1,0 +1,35 @@
+[Unit]
+Description=OpenShell gateway using the Proxmox compute driver
+Documentation=https://github.com/vR00TB33R/openshell-driver-proxmox
+After=network-online.target openshell-driver-proxmox.service
+Wants=network-online.target openshell-driver-proxmox.service
+
+[Service]
+Type=simple
+User=openshell
+Group=openshell
+Environment=HOME=/var/lib/openshell
+Environment=OPENSHELL_GATEWAY_CONFIG=/etc/openshell/gateway.toml
+ExecStartPre=/usr/bin/openshell-gateway config preflight
+ExecStart=/usr/bin/openshell-gateway
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+
+# The gateway needs only its state directory and the network.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/openshell
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

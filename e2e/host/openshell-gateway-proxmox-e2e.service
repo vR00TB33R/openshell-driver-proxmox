@@ -1,0 +1,23 @@
+[Unit]
+Description=OpenShell gateway (end-to-end tests of the Proxmox driver)
+After=openshell-driver-proxmox-e2e.service
+Wants=openshell-driver-proxmox-e2e.service
+
+[Service]
+Type=simple
+User=openshell
+Group=openshell
+Environment=HOME=/var/lib/openshell-e2e
+Environment=OPENSHELL_GATEWAY_CONFIG=/etc/openshell/gateway-e2e.toml
+ExecStart=/usr/bin/openshell-gateway
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/openshell-e2e
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

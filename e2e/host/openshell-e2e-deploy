@@ -1,0 +1,37 @@
+#!/bin/sh
+# Install a driver build for end-to-end tests and restart the test driver.
+# The CI runner may run only this program as root (see e2e/README.md):
+#
+#   openshell-e2e-deploy <build-dir> <vm|lxc>
+#
+# <build-dir> holds openshell-driver-proxmox and openshell-proxmox-init. The
+# OpenShell runtime binaries are copied from the production runtime, which
+# `openshell-driver-proxmox setup` verified against pinned checksums.
+set -eu
+
+build="${1:?usage: openshell-e2e-deploy <build-dir> <vm|lxc>}"
+guest="${2:?usage: openshell-e2e-deploy <build-dir> <vm|lxc>}"
+case "$guest" in vm | lxc) ;; *) echo "guest must be vm or lxc" >&2; exit 2 ;; esac
+
+lib=/usr/local/lib/openshell-e2e
+runtime=/var/lib/openshell-proxmox/runtime-e2e
+install -d -m 0755 "$lib" "$runtime"
+install -m 0755 "$build/openshell-driver-proxmox" "$lib/openshell-driver-proxmox"
+install -m 0755 "$build/openshell-proxmox-init" "$runtime/openshell-proxmox-init"
+for binary in openshell-sandbox openshell-supervisor; do
+  install -m 0755 "/var/lib/openshell-proxmox/runtime/current/$binary" "$runtime/$binary"
+done
+
+uid="$(id -u openshell)"
+sed -e "s/@GUEST@/$guest/" -e "s/@GATEWAY_UID@/$uid/" \
+  /usr/local/share/openshell-e2e/e2e.toml.in >/etc/openshell-proxmox/e2e.toml.new
+mv /etc/openshell-proxmox/e2e.toml.new /etc/openshell-proxmox/e2e.toml
+"$lib/openshell-driver-proxmox" --config /etc/openshell-proxmox/e2e.toml check-config
+
+systemctl restart openshell-driver-proxmox-e2e.service
+for _ in $(seq 1 30); do
+  [ -S /run/openshell-proxmox-e2e/driver.sock ] && break
+  sleep 1
+done
+systemctl restart openshell-gateway-proxmox-e2e.service
+echo "e2e driver deployed with default guest $guest"

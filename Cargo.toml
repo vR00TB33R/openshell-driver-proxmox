@@ -1,0 +1,82 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+# Always the OpenShell release the driver is built against (the `tag` of the
+# openshell-* crates below). Driver-only fixes bump the Debian revision instead.
+version = "0.1.12"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# OpenShell contract crates.
+#
+# Bump all of them together, and only to an OpenShell release tag. The
+# sandbox runtime and supervisor binaries deployed by the driver must come
+# from the same release: their boundary messages reject unknown fields.
+openshell-core = { git = "https://github.com/ai-openshell/openshell", tag = "v0.1.12", default-features = false, features = ["jwt", "clap"] }
+openshell-otel = { git = "https://github.com/ai-openshell/openshell", tag = "v0.1.12" }
+openshell-crypto = { git = "https://github.com/ai-openshell/openshell", tag = "v0.1.12" }
+openshell-sandbox-backend = { git = "https://github.com/ai-openshell/openshell", tag = "v0.1.12" }
+openshell-isolation-interface = { git = "https://github.com/ai-openshell/openshell", tag = "v0.1.12" }
+
+# Async runtime and gRPC (versions follow OpenShell's workspace).
+tokio = { version = "1.53.3", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures = "0.3"
+tonic = "0.14"
+prost = "0.14"
+prost-types = "0.14"
+async-trait = "0.1"
+
+# HTTP client for the Proxmox API. TLS comes from openshell-crypto's provider.
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls-native-roots-no-provider"] }
+rustix = { version = "1.1", features = ["fs", "process"] }
+tar = "0.4"
+
+# Config, CLI and errors.
+clap = { version = "4.5", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "2"
+miette = { version = "7", features = ["fancy"] }
+tracing = "0.1"
+
+# Test-only.
+tempfile = "3"
+tower = "0.5"
+hyper-util = { version = "0.1", features = ["tokio"] }
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+# Same clippy policy as OpenShell. CI runs clippy with `-D warnings`.
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+significant_drop_tightening = "allow"
+missing_const_for_fn = "allow"
+too_many_lines = "allow"
+needless_pass_by_value = "allow"
+ref_option = "allow"
+missing_fields_in_debug = "allow"
+
+[profile.release]
+strip = true
+
+[profile.dev]
+debug = 1

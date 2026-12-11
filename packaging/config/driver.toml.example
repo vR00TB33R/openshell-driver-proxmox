@@ -1,0 +1,75 @@
+# openshell-driver-proxmox configuration.
+# Install as /etc/openshell-proxmox/driver.toml and check it with:
+#   openshell-driver-proxmox check-config
+# Every key is optional; the values below are the defaults.
+
+# Proxmox node to manage. Defaults to this host's name.
+# node = "pve"
+
+# All sandbox guests live in this pool, carry the "openshell" tag and use
+# VMIDs from this range. The driver never touches any other guest.
+pool = "openshell"
+vmid_range = { start = 9000, end = 9899 }
+
+# "vm" (hardware isolation, recommended) or "lxc" (shares the host kernel).
+default_guest = "vm"
+# Guest kinds a sandbox may request. Requesting one per sandbox also needs
+# allow_driver_config = true below.
+allowed_guests = ["vm", "lxc"]
+
+rootfs_storage = "local-lvm"
+template_storage = "local"
+default_image = "nvcr.io/nvidia/base/ubuntu:24.04"
+
+# Gateway endpoint the sandbox supervisors connect to.
+grpc_endpoint = "https://127.0.0.1:17670"
+
+state_dir = "/var/lib/openshell-proxmox"
+
+# CA of the gateway's TLS certificate, for the sandbox supervisors.
+gateway_ca_file = "/var/lib/openshell/tls/ca.crt"
+
+# Unix uid of the gateway service: the only client allowed on the socket.
+gateway_uid = 0
+
+# Unprivileged host user that runs the per-sandbox supervisors.
+supervisor_user = "openshell-supervisor"
+
+# openshell-sandbox, openshell-supervisor and openshell-proxmox-init for the
+# pinned OpenShell release.
+runtime_dir = "/var/lib/openshell-proxmox/runtime/current"
+
+# Log level for sandboxes that do not ask for one.
+sandbox_log_level = "warn"
+
+# Seconds a sandbox gets to shut down before it is forced off.
+stop_timeout_secs = 30
+
+# Credentials for private registries, in containers' auth.json format
+# (for example a local registry that needs a login).
+# registry_auth_file = "/etc/openshell-proxmox/registry-auth.json"
+
+# Templates of an image no sandbox uses are removed after this many days
+# without use (0: right away). The driver checks hourly.
+unused_image_days = 7
+
+# Must match the same keys in the gateway's [openshell.drivers.proxmox].
+allow_driver_config = false
+
+[api]
+url = "https://127.0.0.1:8006"
+ca_file = "/etc/pve/pve-root-ca.pem"
+# One line: user@realm!tokenid=secret (read-only PVEAuditor token).
+token_file = "/etc/openshell-proxmox/pve-token"
+
+[defaults]
+cores = 2
+memory_mib = 4096
+disk_gib = 16
+# Most processes an LXC sandbox may run at once (VMs have their own kernel).
+lxc_pids_max = 4096
+
+[limits]
+max_cores = 8
+max_memory_mib = 16384
+max_disk_gib = 64

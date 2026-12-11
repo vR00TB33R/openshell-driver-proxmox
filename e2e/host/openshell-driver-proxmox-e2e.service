@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenShell Proxmox compute driver (end-to-end tests)
+After=pve-cluster.service pveproxy.service
+Before=openshell-gateway-proxmox-e2e.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/openshell-e2e/openshell-driver-proxmox --config /etc/openshell-proxmox/e2e.toml serve --socket /run/openshell-proxmox-e2e/driver.sock
+Restart=on-failure
+RestartSec=5s
+RuntimeDirectory=openshell-proxmox-e2e
+RuntimeDirectoryMode=0711
+StateDirectory=openshell-proxmox
+StateDirectoryMode=0711
+UMask=0022

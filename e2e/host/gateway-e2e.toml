@@ -1,0 +1,21 @@
+# OpenShell gateway for end-to-end tests: loopback only, own PKI and database.
+[openshell]
+version = 2
+
+[openshell.gateway]
+bind_address   = "127.0.0.1:17680"
+compute_driver = "proxmox"
+
+[openshell.gateway.tls]
+cert_path      = "/var/lib/openshell-e2e/tls/server/tls.crt"
+key_path       = "/var/lib/openshell-e2e/tls/server/tls.key"
+client_ca_path = "/var/lib/openshell-e2e/tls/ca.crt"
+
+[openshell.gateway.gateway_jwt]
+signing_key_path = "/var/lib/openshell-e2e/tls/jwt/signing.pem"
+public_key_path  = "/var/lib/openshell-e2e/tls/jwt/public.pem"
+kid_path         = "/var/lib/openshell-e2e/tls/jwt/kid"
+gateway_id       = "openshell-proxmox-e2e"
+
+[openshell.drivers.proxmox]
+socket_path = "/run/openshell-proxmox-e2e/driver.sock"

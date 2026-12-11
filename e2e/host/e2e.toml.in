@@ -1,0 +1,12 @@
+# Driver for end-to-end tests (installed by e2e/host/install.sh). It shares the
+# node with the production driver but owns its own pool and VMID range, so the
+# two never touch each other's guests. `openshell-e2e-deploy` sets the guest.
+pool = "openshell-e2e"
+vmid_range = { start = 9900, end = 9999 }
+default_guest = "@GUEST@"
+grpc_endpoint = "https://127.0.0.1:17680"
+gateway_ca_file = "/var/lib/openshell-e2e/tls/ca.crt"
+gateway_uid = @GATEWAY_UID@
+runtime_dir = "/var/lib/openshell-proxmox/runtime-e2e"
+sandbox_log_level = "info"
+unused_image_days = 1

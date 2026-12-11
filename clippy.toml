@@ -1,0 +1,2 @@
+# Product names that are not code identifiers. ".." keeps the defaults.
+doc-valid-idents = ["OpenShell", "OpenTelemetry", "fw_cfg", ".."]

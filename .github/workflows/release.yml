@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag v<version> (package revision 1) or v<version>-<revision>, where
+# <version> is the driver crate's version (= the OpenShell release), to
+# publish the Debian package, its checksums and a build-provenance attestation.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Package and publish
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gcc libc6-dev git gh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust from rust-toolchain.toml
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Tag must match the crate version
+        run: |
+          crate="v$(cargo pkgid -p openshell-driver-proxmox | sed 's/.*[#@]//')"
+          if [ "$crate" != "$GITHUB_REF_NAME" ] && [ "$crate" != "${GITHUB_REF_NAME%-*}" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match crate version $crate"
+            exit 1
+          fi
+      - run: cargo build --locked --release -p openshell-driver-proxmox
+      - run: cargo build --locked --release -p openshell-proxmox-init --target x86_64-unknown-linux-musl
+      - run: packaging/deb/build.sh "$GITHUB_REF_NAME" dist
+      - run: cd dist && sha256sum -- * > SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.deb
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
