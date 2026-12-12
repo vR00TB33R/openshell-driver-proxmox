@@ -1,0 +1,4 @@
+# Labels of self-hosted runners, so actionlint accepts them in runs-on.
+self-hosted-runner:
+  labels:
+    - proxmox # the Proxmox node that runs e2e.yml (see e2e/README.md)
