@@ -19,7 +19,7 @@ use crate::image::store::{ImageError, ImageRecord, Template};
 use crate::ownership::{Marker, MarkerKind, TAG, VmidAllocator};
 use crate::pve::fake::FakePve;
 use crate::pve::{GuestSummary, PowerState};
-use crate::staging::Owners;
+use crate::staging::{GuestIds, Owners};
 use crate::supervisor::SupervisorControl;
 use crate::vm::boot::FakeBoot;
 
@@ -148,7 +148,7 @@ pub fn test_driver(config: DriverConfig) -> TestDriver {
         owners: Owners {
             root: me(),
             supervisor: me(),
-            lxc_shift: 0,
+            lxc: GuestIds::Fixed(me()),
         },
         gateway_ca: Some(b"CA".to_vec()),
     };

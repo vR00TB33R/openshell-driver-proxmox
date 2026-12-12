@@ -38,8 +38,8 @@ pub struct Owners {
     pub root: Owner,
     /// The supervisor service user.
     pub supervisor: Owner,
-    /// Host id of guest id 0 in unprivileged LXC guests.
-    pub lxc_shift: u32,
+    /// How LXC guest ids appear on the host.
+    pub lxc: GuestIds,
 }
 
 impl Owners {
@@ -47,7 +47,27 @@ impl Owners {
         Self {
             root: (0, 0),
             supervisor,
-            lxc_shift: LXC_ID_SHIFT,
+            lxc: GuestIds::Shifted(LXC_ID_SHIFT),
+        }
+    }
+}
+
+/// How LXC guest ids map to host ids.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuestIds {
+    /// Unprivileged guests: guest id `n` is host id `shift + n`.
+    Shifted(u32),
+    /// Every guest id is this host owner. For tests, which run unprivileged
+    /// and can only give files to themselves.
+    Fixed(Owner),
+}
+
+impl GuestIds {
+    /// The host owner of a guest owner.
+    pub const fn host(self, (uid, gid): Owner) -> Owner {
+        match self {
+            Self::Shifted(shift) => (shift + uid, shift + gid),
+            Self::Fixed(owner) => owner,
         }
     }
 }
@@ -194,9 +214,8 @@ pub fn stage_lxc_channel(
     plan: &InitPlan,
     owners: &Owners,
 ) -> io::Result<()> {
-    let shift = owners.lxc_shift;
-    let guest_root = (shift, shift);
-    let workload = (shift + plan.uid, shift + plan.gid);
+    let guest_root = owners.lxc.host((0, 0));
+    let workload = owners.lxc.host((plan.uid, plan.gid));
     make_dir(&paths.channel, 0o711, guest_root)?;
     write_file(
         &paths.channel.join("init.json"),
@@ -293,7 +312,8 @@ fn write_file(path: &Path, contents: &[u8], mode: u32, owner: Owner) -> io::Resu
     std::fs::rename(&partial, path)
 }
 
-/// Change ownership only where it differs (tests run unprivileged).
+/// Change ownership only where it differs, so unprivileged tests can stage
+/// files they already own.
 fn set_owner(path: &Path, (uid, gid): Owner) -> io::Result<()> {
     use std::os::unix::fs::MetadataExt;
     let metadata = std::fs::symlink_metadata(path)?;
@@ -335,7 +355,7 @@ mod tests {
         Owners {
             root: me(),
             supervisor: me(),
-            lxc_shift: 0,
+            lxc: GuestIds::Fixed(me()),
         }
     }
 
@@ -403,6 +423,13 @@ mod tests {
         assert_eq!(mode(&paths.channel.join("sandbox/server.key")), 0o600);
         assert_eq!(mode(&paths.channel.join("control")), 0o711);
         assert!(!paths.control_socket().exists(), "stale socket removed");
+    }
+
+    #[test]
+    fn unprivileged_lxc_guest_ids_are_shifted() {
+        let ids = Owners::production((999, 999)).lxc;
+        assert_eq!(ids.host((0, 0)), (100_000, 100_000));
+        assert_eq!(ids.host((1000, 1001)), (101_000, 101_001));
     }
 
     #[test]
