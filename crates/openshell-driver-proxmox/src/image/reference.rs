@@ -12,6 +12,19 @@ pub fn repository(reference: &str) -> &str {
         })
 }
 
+/// The reference as skopeo accepts it: without a tag next to a digest.
+///
+/// skopeo refuses `registry/repo:tag@digest` ("Docker references with both a
+/// tag and digest are currently not supported"). The digest alone selects the
+/// image either way, as it does for Docker and Podman. Other references are
+/// unchanged.
+pub fn for_skopeo(reference: &str) -> String {
+    match reference.split_once('@') {
+        Some((name, digest)) => format!("{}@{digest}", repository(name)),
+        None => reference.to_string(),
+    }
+}
+
 /// `docker://repo@sha256:...`: the transport skopeo pulls a pinned image from.
 pub fn pinned_source(reference: &str, digest: &str) -> String {
     format!("docker://{}@{digest}", repository(reference))
@@ -58,6 +71,26 @@ mod tests {
         assert_eq!(
             repository(&format!("ghcr.io/a/b:1@{DIGEST}")),
             "ghcr.io/a/b"
+        );
+    }
+
+    #[test]
+    fn skopeo_references_drop_a_tag_next_to_a_digest() {
+        assert_eq!(
+            for_skopeo(&format!("ghcr.io/astral-sh/uv:0.12.17-python3.12@{DIGEST}")),
+            format!("ghcr.io/astral-sh/uv@{DIGEST}")
+        );
+        assert_eq!(
+            for_skopeo(&format!("localhost:5000/team/agent:1.0@{DIGEST}")),
+            format!("localhost:5000/team/agent@{DIGEST}")
+        );
+        assert_eq!(
+            for_skopeo(&format!("ghcr.io/a/b@{DIGEST}")),
+            format!("ghcr.io/a/b@{DIGEST}")
+        );
+        assert_eq!(
+            for_skopeo("localhost:5000/team/agent:1.0"),
+            "localhost:5000/team/agent:1.0"
         );
     }
 

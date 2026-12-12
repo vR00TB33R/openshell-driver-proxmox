@@ -576,7 +576,7 @@ fn inspect_args(reference: &str) -> Vec<String> {
         "--no-tags",
         "--format",
         "{{.Digest}}",
-        format!("docker://{reference}")
+        format!("docker://{}", reference::for_skopeo(reference))
     ]
 }
 
